@@ -3,4 +3,5 @@ pandas
 numpy
 scipy
 statsmodels
-matplotlibaltair
+matplotlib
+altair
