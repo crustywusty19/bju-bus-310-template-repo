@@ -1,9 +1,9 @@
 # BUS 310 RideShare Final Project
 
-**Author:** James Labadorf
+**Author:** Justin Lee (forked from James Labadorf's template)
 
-**Business question:** [Replace with your one business question]  
-**Segment:** [Replace with your exact segment definition]  
+**Business question:** Do airport trips earn drivers enough more per ride than regular city trips to justify steering more drivers toward airport zones?  
+**Segment:** Chicago trips. A trip is an *airport trip* if its pickup **or** dropoff zone has `zone_type = 'airport'` (O'Hare or Midway). Every other Chicago trip is *non-airport*.  
 **Live dashboard:** [Add your `streamlit.app` link here]
 
 ## How to re-run this project
