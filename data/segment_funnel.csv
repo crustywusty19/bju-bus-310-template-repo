@@ -1,0 +1,5 @@
+step,description,n,n_airport,n_non_airport,dropped_from_previous
+1,All trips (all cities),20000,,,
+2,Chicago trips (any status),4693,1790.0,2903.0,15307
+3,"Chicago, completed + cancelled (in_progress dropped)",4643,1768.0,2875.0,50
+4,"Chicago, completed only",3979,1531.0,2448.0,664

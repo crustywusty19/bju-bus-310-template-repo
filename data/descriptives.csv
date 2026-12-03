@@ -1,0 +1,3 @@
+segment,n,mean_fare,median_fare,sd_fare,mean_distance_km,mean_duration_mins,mean_wait_mins,mean_earnings_per_hour,median_earnings_per_hour,sd_earnings_per_hour,share_surge
+Airport,1531,49.4291,41.56,23.4815,25.1371,44.8792,6.968,59.9432,49.6333,31.8113,0.2443
+Non-airport,2448,16.6839,13.11,11.9731,7.415,13.406,6.9808,50.6304,42.1923,27.0953,0.2369

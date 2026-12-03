@@ -1,0 +1,3 @@
+model,formula,n,r_squared,adj_r_squared,f_stat,f_p_value,residual_se
+A,earnings_per_hour ~ airport + wait_mins + C(pickup_hour),3979,0.3586190495393422,0.35456275716354746,88.4105523752051,0.0,23.578616242054512
+B,earnings_per_hour ~ airport + wait_mins + C(pickup_hour) + distance_km,3979,0.4324773430273563,0.4287436413367468,115.83071676965113,0.0,22.18231289717711

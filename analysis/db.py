@@ -21,3 +21,28 @@ def run_query(filename: str) -> pd.DataFrame:
         return pd.read_sql_query(sql, con)
     finally:
         con.close()
+
+
+def save(df: pd.DataFrame, filename: str) -> None:
+    """Write a result table to data/<filename> for the dashboard."""
+    DATA.mkdir(exist_ok=True)
+    df.to_csv(DATA / filename, index=False)
+    print(f"  -> wrote data/{filename} ({len(df)} rows)")
+
+
+MISMATCHES: list[str] = []
+
+
+def check(label: str, got: float, target: float, tol: float) -> None:
+    """Compare a result with the verified target from the project brief."""
+    ok = abs(got - target) <= tol
+    print(f"  [{'OK ' if ok else 'MISMATCH'}] {label}: got {got:,.4f}, target {target:,.4f} (tol {tol})")
+    if not ok:
+        MISMATCHES.append(label)
+
+
+def finish() -> None:
+    """Exit with an error if any check failed, so nothing silently drifts."""
+    if MISMATCHES:
+        raise SystemExit(f"STOP: {len(MISMATCHES)} result(s) do not match targets: {MISMATCHES}")
+    print("All checks match the verified targets.")
