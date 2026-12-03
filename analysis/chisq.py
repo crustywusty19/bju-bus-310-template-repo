@@ -28,7 +28,7 @@ summary["total"] = summary.cancelled + summary.completed
 summary["cancel_rate"] = summary.cancelled / summary.total
 summary["expected_cancelled"] = expected[:, 0]
 print("\n" + summary.round(4).to_string(index=False))
-save(summary.round(4), "chisq_table.csv")
+save(summary, "chisq_table.csv")
 
 results = pd.DataFrame([{
     "chi2": chi2, "dof": dof, "p_value": p, "yates_correction": True,

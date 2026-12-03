@@ -1,9 +1,9 @@
 """Descriptive statistics: baseline check, segment funnel, airport vs. non-airport table,
-95% CI for the mean airport fare, and the surge comparison.
+95% CI for the mean airport fare, the surge comparison and repeat riders.
 
 Reads:  queries/01, 02, 03, 05
 Writes: data/segment_funnel.csv, data/descriptives.csv, data/fare_ci.csv,
-        data/surge_by_segment.csv
+        data/surge_by_segment.csv, data/rider_repeats.csv
 """
 import numpy as np
 import pandas as pd
@@ -48,7 +48,7 @@ desc = pd.DataFrame({
     "share_surge": g.surged.mean(),
 }).reset_index()
 print(desc.round(2).T.to_string(header=False))
-save(desc.round(4), "descriptives.csv")
+save(desc, "descriptives.csv")
 
 a, n = desc.set_index("segment").loc["Airport"], desc.set_index("segment").loc["Non-airport"]
 targets = [  # (label, column, airport target, non-airport target, tolerance)
@@ -76,7 +76,7 @@ for seg, grp in g:
                  "ci95_low": lo, "ci95_high": hi})
     print(f"  {seg}: mean ${m:.2f}, 95% CI ${lo:.2f} to ${hi:.2f} (df = {df})")
 ci = pd.DataFrame(rows)
-save(ci.round(4), "fare_ci.csv")
+save(ci, "fare_ci.csv")
 air_ci = ci.set_index("segment").loc["Airport"]
 check("airport CI low", air_ci.ci95_low, 48.25, 0.005)
 check("airport CI high", air_ci.ci95_high, 50.61, 0.005)
@@ -86,6 +86,17 @@ print("\n5. Surge share, airport vs. non-airport")
 surge = run_query("05_surge_by_segment.sql")
 print(surge.to_string(index=False))
 save(surge, "surge_by_segment.csv")
+
+# 6. Repeat riders (limitation: trips are not fully independent) -------------
+print("\n6. Repeat riders, completed Chicago trips")
+riders = pd.DataFrame([{
+    "n_trips": len(trips),
+    "n_riders": trips.rider_id.nunique(),
+    "mean_trips_per_rider": len(trips) / trips.rider_id.nunique(),
+    "max_trips_per_rider": int(trips.rider_id.value_counts().max()),
+}])
+print(riders.round(2).to_string(index=False))
+save(riders, "rider_repeats.csv")
 
 print()
 finish()
