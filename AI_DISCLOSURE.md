@@ -39,5 +39,6 @@ Then I worked through it step by step, reviewing at each check-in (setup, querie
 
 - Every script compares its results to the targets I computed independently and stops if any number differs.
 - Claude Code flagged that the regression's −$16.94/hr partly relies on extending a straight line beyond the distances both groups share. Instead of hiding that, the dashboard shows a direct same-distance check (−$7.10/hr) next to the model.
+- In a final review I asked Claude Code to audit every number. It confirmed they all reconcile, found that a curved-distance regression gives −$10.88/hr (so the straight line overstates the gap), and caught a wrong claim that airport trips earn less per km (they charge more per km but are slower). I changed the headline from "$7–17/hr less" to "about $7/hr less (likely $3–11)" and fixed the wording.
 - During the build, checks caught and fixed: a double-rounding error (the dashboard showed 14.8% instead of 14.9%), a wrong explanation of the regression residuals (they come from surge-priced trips, not short trips), and a broken `requirements.txt` line.
 - I reviewed the dashboard at each check-in before it was published.

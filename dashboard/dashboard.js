@@ -464,7 +464,6 @@ export default function (component) {
     M.whisk.setAttribute("x1", M.X(s.lo)); M.whisk.setAttribute("x2", M.X(s.hi));
     M.whisk.setAttribute("stroke", color);
     M.dot.setAttribute("cx", M.X(s.v)); M.dot.setAttribute("fill", color);
-    M.dot.style.filter = s.v < 0 ? "drop-shadow(0 0 6px var(--air-glow))" : "none";
   }
   const mval = $("#m-val"), mdet = $("#m-det"), mnote = $("#m-note");
   function showModelText(i, first) {

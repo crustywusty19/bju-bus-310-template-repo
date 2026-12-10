@@ -9,7 +9,7 @@
 
 ## Main finding
 
-Airport trips pay more per ride ($49.43 vs. $16.68) and per hour ($59.94 vs. $50.63), but only because they are much longer (25.1 km vs. 7.4 km). Compared with city trips of the same distance, airport trips earn **less** per hour: **$7.10/hr less** measured directly on the 15–25 km trips both groups share, and **$16.94/hr less** estimated by Regression B. **Recommendation:** don't pay airport-zone bonuses; pilot a long-trip incentive and measure driver earnings per hour. This is a relationship, not proof of cause, so the next step is a pilot rather than a city-wide rollout.
+Airport trips pay more per ride ($49.43 vs. $16.68) and per hour ($59.94 vs. $50.63), but only because they are much longer (25.1 km vs. 7.4 km). Compared with city trips of the same distance, airport trips earn **less** per hour: **about $7/hr less** ($7.10, 95% CI $3.27 to $10.94 less), measured directly on the 15–25 km trips both groups share. A regression that lets distance curve gives $10.88/hr less; the straight-line Regression B gives $16.94/hr less but overstates the gap, because earnings don't rise with distance in a straight line. Airport trips charge slightly more per km but are slower, so each hour earns less. **Recommendation:** don't pay airport-zone bonuses; pilot a long-trip incentive and measure driver earnings per hour. This is a relationship, not proof of cause, so the next step is a pilot rather than a city-wide rollout.
 
 ## How to re-run this project
 
@@ -67,6 +67,8 @@ Source: `queries/02_chicago_segment_funnel.sql` → `analysis/descriptives.py` �
 | Chi-squared test | χ² = 1.75, df = 1, p = 0.19 | `04_chicago_cancellations.sql` | `chisq.py` | `chisq_results.csv` |
 | Regression A: airport, wait, R² | +$9.11/hr, −$2.41/hr per min, R² = 0.36 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_coefficients.csv`, `regression_fit.csv` |
 | Regression B: airport, distance, R² | −$16.94/hr, +$1.47/hr per km, R² = 0.43 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_coefficients.csv`, `regression_fit.csv` |
+| Curved-distance check (Model B with a 5-part B-spline for distance) | −$10.88/hr (95% CI −$14.00 to −$7.76), R² = 0.45 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_coefficients.csv` (model `B_curve`), `regression_fit.csv` |
+| Why airport trips earn less at 15–25 km: fare per km and minutes per km | $2.09 vs. $1.95 per km; 2.24 vs. 1.74 min per km | `03_chicago_completed_trips.sql` | `regression.py` | `overlap_check.csv` |
 | Residual checks (Breusch-Pagan, HC3 robust p-values, Durbin-Watson in time order, airport–distance correlation), residual plot and histogram | BP p < 0.001; airport still p < 0.001 with HC3; DW = 1.81; r = 0.85 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_diagnostics.csv`, `regression_coefficients.csv`, `regression_residuals.csv` |
 | Same-distance check: earnings per hour by 5 km band | e.g. 15–20 km: airport $46.14 vs. city $56.85 | `03_chicago_completed_trips.sql` | `regression.py` | `distance_bins.csv` |
 | Same-distance check: trips 15–25 km only (Welch t-test) | −$7.10/hr (95% CI −$10.94 to −$3.27), p < 0.001; n = 816 airport, 233 city | `03_chicago_completed_trips.sql` | `regression.py` | `overlap_check.csv` |

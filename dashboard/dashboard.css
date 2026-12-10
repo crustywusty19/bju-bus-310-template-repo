@@ -1,11 +1,11 @@
 /* Master dashboard (mounted in a shadow root). Deep Chicago navy, flag red and flag light blue.
-   Hierarchy: level 1 = verdict + explorer (largest type, the only glow), level 2 = KPI tiles and
+   No glows, gradients or shadows: flat colour only.
+   Hierarchy: level 1 = verdict + explorer (largest type), level 2 = KPI tiles and
    side panels, level 3 = the statistics tabs. One ease-out curve for all motion. */
 .dash {
   --bg: #081A33; --panel: #0F2547; --raised: #15305A; --line: rgba(154, 186, 226, 0.16);
   --text: #EAF1FA; --muted: #9AAFC9; --faint: #7A90AE;
   --air: #FF4F64; --city: #41B6E6;
-  --air-glow: rgba(255, 79, 100, 0.45); --city-glow: rgba(65, 182, 230, 0.45);
   --ease: cubic-bezier(0.22, 1, 0.36, 1); --quick: 180ms; --mid: 600ms;
   font-family: 'Archivo', system-ui, sans-serif; color: var(--text); font-size: 14px; line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -43,13 +43,13 @@
 .src code { font-family: inherit; color: var(--muted); }
 
 /* Level 1: verdict */
-.verdict { background: linear-gradient(160deg, #1A3768 0%, var(--panel) 70%); border-color: rgba(255, 79, 100, 0.35); }
+.verdict { border-left: 4px solid var(--air); }
 .verdict .ask { color: var(--muted); font-size: 0.86rem; }
 .verdict h2.answer { font-size: 1.9rem; font-weight: 850; font-stretch: 114%; line-height: 1.05; margin-top: 0.4rem !important;
                      letter-spacing: -0.015em; }
 .bignum { display: flex; align-items: baseline; gap: 0.7rem; margin-top: 0.9rem; flex-wrap: wrap; }
 .bignum .v { font-size: 3.1rem; font-weight: 850; font-stretch: 116%; line-height: 1; color: var(--air);
-             text-shadow: 0 0 28px var(--air-glow); }
+}
 .bignum .l { color: var(--text); font-size: 0.95rem; max-width: 24ch; }
 .verdict .rec { margin-top: 0.9rem !important; color: var(--muted); font-size: 0.9rem; }
 .verdict .rec b { color: var(--text); }
@@ -91,7 +91,7 @@
 .range .rail, .range .fill { position: absolute; top: 11px; height: 4px; border-radius: 2px; }
 .range .rail { left: 0; right: 0; background: var(--raised); }
 .range .fill { background: var(--text); }
-.range.bonus .fill { background: var(--air); box-shadow: 0 0 10px var(--air-glow); }
+.range.bonus .fill { background: var(--air); }
 .range input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none;
                -webkit-appearance: none; appearance: none; height: 26px; }
 .range input::-webkit-slider-runnable-track { background: none; }
@@ -114,9 +114,9 @@
 .band { fill: rgba(234, 241, 250, 0.06); stroke: rgba(234, 241, 250, 0.25); stroke-dasharray: 3 3; }
 .bandlabel { font-size: 11px; font-weight: 600; fill: var(--muted); }
 .line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.line.air { stroke: var(--air); filter: drop-shadow(0 0 6px var(--air-glow)); }
-.line.city { stroke: var(--city); filter: drop-shadow(0 0 6px var(--city-glow)); }
-.line.bonusline { stroke: var(--air); stroke-dasharray: 5 5; stroke-width: 2; filter: none; transition: opacity 300ms var(--ease); }
+.line.air { stroke: var(--air); }
+.line.city { stroke: var(--city); }
+.line.bonusline { stroke: var(--air); stroke-dasharray: 5 5; stroke-width: 2; transition: opacity 300ms var(--ease); }
 .pt { stroke: var(--panel); stroke-width: 2; transition: opacity 400ms var(--ease), r var(--quick) var(--ease); }
 .pt.air { fill: var(--air); } .pt.city { fill: var(--city); }
 .pt.hot { r: 8; }

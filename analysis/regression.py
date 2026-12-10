@@ -16,6 +16,16 @@ Same-distance check: airport trips run 15-43 km and city trips mostly under 18 k
 so they only share the 15-25 km range. Model B's single distance slope stretches
 beyond that shared range. The check compares the two groups using only trips in
 15-25 km, with no model, to see whether the direction and size hold up.
+
+Curved-distance check (model "B_curve"): Model B assumes earnings rise with distance
+along one straight line, and the distance bands show they don't (city earnings level
+off). B_curve swaps the straight line for a flexible curve (a 5-part B-spline) and
+reports how the airport estimate changes. Saved alongside A and B; it does not
+replace them.
+
+Also saved for the same 15-25 km trips: fare per km and minutes per km, which show
+whether airport trips earn less per hour because they pay less per km or because
+they are slower.
 """
 import numpy as np
 import pandas as pd
@@ -68,6 +78,22 @@ for name, m in models.items():
     print(f"  Breusch-Pagan p = {bp_p:.3g} (small p = residual spread is not constant)")
     print(f"  Durbin-Watson, residuals in time order = {dw:.2f} (about 2 = no time pattern)")
 
+# Curved-distance check: same as Model B, but distance may bend instead of being one straight line.
+CURVE = "earnings_per_hour ~ airport + wait_mins + C(pickup_hour) + bs(distance_km, df=5)"
+mc = smf.ols(CURVE, data=trips).fit()
+mc_robust = mc.get_robustcov_results(cov_type="HC3")
+ci_c = mc.conf_int()
+coef_rows.append({"model": "B_curve", "term": "airport", "coef": mc.params["airport"], "std_err": mc.bse["airport"],
+                  "t_stat": mc.tvalues["airport"], "p_value": mc.pvalues["airport"],
+                  "ci95_low": ci_c.loc["airport", 0], "ci95_high": ci_c.loc["airport", 1],
+                  "p_value_hc3": mc_robust.pvalues[list(mc.params.index).index("airport")]})
+fit_rows.append({"model": "B_curve", "formula": CURVE, "n": int(mc.nobs), "r_squared": mc.rsquared,
+                 "adj_r_squared": mc.rsquared_adj, "f_stat": mc.fvalue, "f_p_value": mc.f_pvalue,
+                 "residual_se": np.sqrt(mc.scale)})
+print(f"\n=== Curved-distance check (B_curve): {CURVE}")
+print(f"  airport {mc.params['airport']:+.2f} (95% CI {ci_c.loc['airport', 0]:+.2f} to {ci_c.loc['airport', 1]:+.2f}), "
+      f"R2 = {mc.rsquared:.3f}")
+
 coefs = pd.DataFrame(coef_rows)
 save(coefs, "regression_coefficients.csv")
 save(pd.DataFrame(fit_rows), "regression_fit.csv")
@@ -118,11 +144,18 @@ overlap = pd.DataFrame([{
     "difference": ov_air.earnings_per_hour.mean() - ov_non.earnings_per_hour.mean(),
     "diff_ci95_low": ci.low, "diff_ci95_high": ci.high,
     "t_stat": res.statistic, "welch_df": res.df, "p_value": res.pvalue,
+    # Why the gap: price per km vs. speed (minutes per km), averaged per trip.
+    "fare_per_km_airport": (ov_air.total_fare / ov_air.distance_km).mean(),
+    "fare_per_km_non_airport": (ov_non.total_fare / ov_non.distance_km).mean(),
+    "min_per_km_airport": (ov_air.duration_mins / ov_air.distance_km).mean(),
+    "min_per_km_non_airport": (ov_non.duration_mins / ov_non.distance_km).mean(),
 }])
 o = overlap.iloc[0]
 print(f"  Trips {LO}-{HI} km: airport ${o.mean_eph_airport:.2f}/hr (n={len(ov_air)}, avg {o.mean_distance_airport:.1f} km) vs. "
       f"non-airport ${o.mean_eph_non_airport:.2f}/hr (n={len(ov_non)}, avg {o.mean_distance_non_airport:.1f} km)")
 print(f"  Difference ${o.difference:.2f}/hr (95% CI ${ci.low:.2f} to ${ci.high:.2f}), Welch t = {res.statistic:.2f}, p = {res.pvalue:.3g}")
+print(f"  Fare per km: airport ${o.fare_per_km_airport:.2f} vs. non-airport ${o.fare_per_km_non_airport:.2f}; "
+      f"minutes per km: airport {o.min_per_km_airport:.2f} vs. non-airport {o.min_per_km_non_airport:.2f}")
 save(overlap, "overlap_check.csv")
 
 a, b = models["A"], models["B"]

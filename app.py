@@ -84,9 +84,11 @@ ov = load("overlap_check.csv").iloc[0]
 A, N = desc.loc["Airport"], desc.loc["Non-airport"]
 coef = coefs.set_index(["model", "term"])
 air_A, air_B = coef.loc[("A", "airport")], coef.loc[("B", "airport")]
+air_C = coef.loc[("B_curve", "airport")]   # Model B with a curved distance term
 dist_B, wait_A = coef.loc[("B", "distance_km")], coef.loc[("A", "wait_mins")]
 fare_t, eph_t = tt.loc["Fare ($)"], tt.loc["Earnings per hour ($)"]
-gap_low, gap_high = abs(ov.difference), abs(air_B.coef)
+# Headline gap: the direct 15-25 km comparison (no model) and its 95% CI.
+gap, gap_lo, gap_hi = abs(ov.difference), abs(ov.diff_ci95_high), abs(ov.diff_ci95_low)
 longer = A.mean_distance_km / N.mean_distance_km
 ca, cn = chi_tab.loc["Airport"], chi_tab.loc["Non-airport"]
 n_trips = int(A.n + N.n)
@@ -116,8 +118,8 @@ MODELS = [
     ("Without distance", air_A, f"Model A, p {fmt_p(air_A.p_value)}, R² {fit.loc['A', 'r_squared']:.2f}, "
      f"n = {int(fit.loc['A', 'n']):,}",
      "Controls for rider wait and hour of day only. Airport trips look like they pay more."),
-    ("With distance", air_B, f"Model B, p {fmt_p(air_B.p_value)}, R² {fit.loc['B', 'r_squared']:.2f}, "
-     f"n = {int(fit.loc['B', 'n']):,}",
+    ("With distance", air_C, f"Model B with a curved distance term, p {fmt_p(air_C.p_value)}, "
+     f"R² {fit.loc['B_curve', 'r_squared']:.2f}, n = {int(fit.loc['B_curve', 'n']):,}",
      "Adds trip distance. Compared at the same distance, airport trips earn less per hour."),
 ]
 models = [{"label": lab, "v": m.coef, "lo": m.ci95_low, "hi": m.ci95_high, "detail": det, "note": note}
@@ -186,11 +188,18 @@ per hour, and each extra minute of rider wait with about {money(abs(wait_A.coef)
 airport coefficient from {money(air_A.coef, True)} to {money(air_B.coef, True)} (95% CI {money(air_B.ci95_low)} to
 {money(air_B.ci95_high)}). Model B explains {fit.loc['B', 'r_squared']:.0%} of the variation in earnings per hour; the
 rest comes from things the data doesn't record, like traffic.</p>
-<p><b>Why there's a range ($7–17):</b> airport and city trips only overlap at 15–25 km. Comparing just those trips
-directly gives {money(ov.difference)}/hr (airport {money(ov.mean_eph_airport)}, n = {int(ov.n_airport):,}; city
+<p><b>Why the headline says about {money(gap)}, not {money(abs(air_B.coef))}:</b> Model B assumes earnings rise with
+distance along one straight line, and they don't (city earnings level off after about 5 km; see the assumption checks).
+Letting distance follow a curve instead gives {money(air_C.coef, True)}/hr (95% CI {money(air_C.ci95_low)} to
+{money(air_C.ci95_high)}, R² {fit.loc['B_curve', 'r_squared']:.2f}), so the straight line overstates the gap. The
+headline uses the simplest check, with no model at all: airport and city trips only overlap at 15–25 km, and comparing
+just those trips gives {money(ov.difference)}/hr (airport {money(ov.mean_eph_airport)}, n = {int(ov.n_airport):,}; city
 {money(ov.mean_eph_non_airport)}, n = {int(ov.n_non_airport):,}; 95% CI {money(ov.diff_ci95_low)} to
-{money(ov.diff_ci95_high)}). The regression's larger figure partly comes from stretching one straight line past that
-range. Both say the same thing: at the same distance, airport trips earn less per hour.</p>
+{money(ov.diff_ci95_high)}, p {fmt_p(ov.p_value)}). Every version points the same way: at the same distance, airport
+trips earn less per hour.</p>
+<p><b>Why they earn less:</b> in the 15–25 km range airport trips actually charge a little more per km
+({money(ov.fare_per_km_airport)} vs. {money(ov.fare_per_km_non_airport)}), but they are slower
+({ov.min_per_km_airport:.2f} vs. {ov.min_per_km_non_airport:.2f} minutes per km), so each hour earns less.</p>
 {src("03_chicago_completed_trips.sql", "regression.py", "regression_coefficients.csv, regression_fit.csv, overlap_check.csv")}
 """
 
@@ -205,8 +214,9 @@ checks = [
      f"Smallest expected count is {chi.min_expected_count:.0f}, far above 5."),
     ("Regression: straight line", "Earnings rise with distance at one steady rate",
      "Compared averages by distance band (the explorer)",
-     "Not fully: city earnings level off after about 5 km while airport earnings keep climbing. "
-     "That's why the direct same-distance check sits next to the model."),
+     "Not fully: city earnings level off after about 5 km while airport earnings keep climbing. With a curved "
+     f"distance term the airport estimate is {money(air_C.coef, True)} instead of {money(air_B.coef, True)}, so the "
+     "headline uses the direct same-distance check."),
     ("Regression: even spread", "Residuals spread about the same everywhere", "Breusch-Pagan test; residual plot below",
      f"Spread widens for higher predictions (p {fmt_p(diag.loc['B', 'breusch_pagan_p'])}). Re-ran with HC3 robust "
      f"errors: airport still p {fmt_p(air_B.p_value_hc3)}."),
@@ -271,7 +281,9 @@ next_pane = f"""
   are probably even lower than shown.</li>
   <li><b>Driver take-home pay:</b> <code>total_fare</code> is what the rider pays; there's no commission column. We
   assume driver pay moves with the fare.</li>
-  <li><b>Why</b> airport trips earn less per km (traffic? slow pickup areas?) can't be shown; GPS speed data would.</li>
+  <li><b>Why airport trips are slower</b> ({ov.min_per_km_airport:.2f} vs. {ov.min_per_km_non_airport:.2f} minutes per
+  km at 15–25 km, even though they charge more per km) can't be shown. Traffic or slow airport pickup areas are
+  guesses; GPS data would tell.</li>
   <li><b>Other explanations:</b> day of the week and O'Hare vs. Midway aren't in the model. Both would be next to check.</li>
   <li><b>Repeat riders:</b> {int(riders.n_trips):,} trips came from {int(riders.n_riders):,} riders (up to
   {int(riders.max_trips_per_rider)} each), so trips aren't fully independent.</li>
@@ -314,9 +326,9 @@ html = f"""
 <div class="grid">
   <section class="panel verdict c5" style="--d:0ms">
     <p class="ask">Should Chicago steer drivers to O'Hare and Midway with airport bonuses?</p>
-    <h2 class="answer">No. Airport trips pay more only because they're longer.</h2>
-    <div class="bignum"><span class="v num">${gap_low:.0f}–{gap_high:.0f}/hr</span>
-      <span class="l">less than city trips of the same distance</span></div>
+    <h2 class="answer">Airport trips earn more per hour only because they're longer</h2>
+    <div class="bignum"><span class="v num">${gap:.0f}/hr less</span>
+      <span class="l">than city trips of the same distance (likely between ${gap_lo:.0f} and ${gap_hi:.0f})</span></div>
     <p class="rec"><b>Do instead:</b> pilot a long-trip incentive in part of Chicago for a month and measure driver
     earnings per hour.</p>
   </section>
@@ -422,7 +434,7 @@ payload = {
     "hourGroups": [{"label": g, "hours": h} for g, h in HOUR_GROUPS],
     "models": models,
     "flip": {"min": -22, "max": 14, "ticks": [-20, -10, 0, 10],
-             "aria": (f"Airport effect per hour: {money(air_A.coef, True)} without distance, {money(air_B.coef, True)} "
+             "aria": (f"Airport effect per hour: {money(air_A.coef, True)} without distance, {money(air_C.coef, True)} "
                       f"with distance, {money(ov.difference, True)} in the direct 15 to 25 km check.")},
     "metrics": [{"air": m[1], "city": m[2], "dec": m[3], "pre": m[4], "suf": m[5], "unit": m[6], "title": m[7]}
                 for m in METRICS],
