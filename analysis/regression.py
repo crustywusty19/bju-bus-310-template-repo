@@ -73,9 +73,10 @@ save(coefs, "regression_coefficients.csv")
 save(pd.DataFrame(fit_rows), "regression_fit.csv")
 save(pd.DataFrame(diag_rows), "regression_diagnostics.csv")
 
-# Fitted values and residuals for a residual plot in the dashboard.
+# Trip-level rows for the dashboard: residual plots, plus distance and pickup hour so the
+# dashboard can compare airport and city trips over any distance range or time of day.
 resid = pd.DataFrame({"trip_id": trips.trip_id, "airport": trips.airport,
-                      "distance_km": trips.distance_km,
+                      "distance_km": trips.distance_km, "pickup_hour": trips.pickup_hour,
                       "earnings_per_hour": trips.earnings_per_hour.round(3)})
 for name, m in models.items():
     resid[f"fitted_{name}"] = m.fittedvalues.round(3)

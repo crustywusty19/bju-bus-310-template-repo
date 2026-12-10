@@ -70,6 +70,7 @@ Source: `queries/02_chicago_segment_funnel.sql` → `analysis/descriptives.py` �
 | Residual checks (Breusch-Pagan, HC3 robust p-values, Durbin-Watson in time order, airport–distance correlation), residual plot and histogram | BP p < 0.001; airport still p < 0.001 with HC3; DW = 1.81; r = 0.85 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_diagnostics.csv`, `regression_coefficients.csv`, `regression_residuals.csv` |
 | Same-distance check: earnings per hour by 5 km band | e.g. 15–20 km: airport $46.14 vs. city $56.85 | `03_chicago_completed_trips.sql` | `regression.py` | `distance_bins.csv` |
 | Same-distance check: trips 15–25 km only (Welch t-test) | −$7.10/hr (95% CI −$10.94 to −$3.27), p < 0.001; n = 816 airport, 233 city | `03_chicago_completed_trips.sql` | `regression.py` | `overlap_check.csv` |
+| Same-distance explorer (any distance range or time of day, picked by the viewer) | At the default 15–25 km, all day: −$7.10/hr (95% CI −$10.94 to −$3.27), matching `overlap_check.csv` | `03_chicago_completed_trips.sql` | `regression.py` (trip rows); averaged live in `dashboard/dashboard.js` with the same Welch method | `regression_residuals.csv` |
 | Assumption checks: fare skew; smallest chi-squared expected count | skew 2.0 / 2.2; 253 | `03`, `04` | `ttest.py`, `chisq.py` | `ttest_results.csv`, `chisq_results.csv` |
 
 ## Variable definitions
@@ -105,7 +106,7 @@ All of these are computed once, in `queries/03_chicago_completed_trips.sql`.
 - `queries/`: every SQL query relied on (one `.sql` file each)
 - `analysis/`: Python scripts for descriptives, t-tests, chi-squared and regression (`db.py` is the shared read-only query runner)
 - `data/`: small result CSVs read by the dashboard
-- `app.py`: Streamlit dashboard (formats every number and writes every sentence)
-- `dashboard/`: the JavaScript and CSS that draw and animate the first-screen charts (no numbers of their own)
+- `app.py`: Streamlit dashboard (formats every tested number and writes every sentence)
+- `dashboard/`: the JavaScript and CSS that draw the dashboard. Its explorer recomputes averages from the trip rows in `data/regression_residuals.csv` for the distance range and time of day the viewer picks; at the default settings it reproduces the tested 15–25 km result exactly
 - `AGENTS.md`: standing instructions for AI coding tools (`CLAUDE.md` points to it)
 - `AI_DISCLOSURE.md`: AI tools used, prompt summary and AI-built parts

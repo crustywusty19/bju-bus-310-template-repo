@@ -29,6 +29,7 @@ Then I worked through it step by step, reviewing at each check-in (setup, querie
 | Regression diagnostics (Breusch-Pagan test, HC3 robust p-values, residual plot) | Claude Code, added to answer likely questions about assumptions |
 | `app.py` dashboard: layout, charts and wording | Claude Code; reviewed by me |
 | Dashboard redesign (Chicago-flag colors, route-line headline, interactive charts) and changes to match the course judging guide (finding-style titles, causal wording, pilot framing, assumption table) | Claude Code, at my request; reviewed by me |
+| Master-dashboard rebuild after my teacher's feedback (dark layout, clear hierarchy, distance and bonus sliders, time-of-day filter, model switcher, statistics tabs) | Claude Code, at my request; the live explorer was checked against the tested 15–25 km result |
 | Same-distance check (comparing trips 15–25 km long) | Claude Code noticed the two groups barely overlap in distance and added this check |
 | `README.md`, `AGENTS.md`, `CLAUDE.md`, this file | Claude Code; reviewed by me |
 | Recommendation and interpretation | Me; Claude Code drafted the wording |
