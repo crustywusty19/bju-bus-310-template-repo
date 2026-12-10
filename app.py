@@ -23,8 +23,14 @@ st.set_page_config(page_title="Airport vs. City Trips | BUS 310", layout="wide")
 
 
 @st.cache_data
-def load(name: str) -> pd.DataFrame:
+def _read(name: str, modified: float) -> pd.DataFrame:
     return pd.read_csv(DATA / name)
+
+
+def load(name: str) -> pd.DataFrame:
+    # The file's modified time is part of the cache key, so re-running an analysis script
+    # (or deploying new CSVs) is picked up without restarting the app.
+    return _read(name, (DATA / name).stat().st_mtime)
 
 
 def fmt_p(p: float) -> str:
