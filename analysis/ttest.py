@@ -32,6 +32,7 @@ for col, label in [("total_fare", "Fare ($)"), ("earnings_per_hour", "Earnings p
         "difference": x.mean() - y.mean(),
         "diff_ci95_low": ci.low, "diff_ci95_high": ci.high,
         "t_stat": res.statistic, "welch_df": res.df, "p_value": res.pvalue,
+        "skew_airport": x.skew(), "skew_non_airport": y.skew(),
     })
     print(f"\n{label}: airport ${x.mean():.2f} vs. non-airport ${y.mean():.2f} "
           f"(difference ${x.mean() - y.mean():.2f}, 95% CI ${ci.low:.2f} to ${ci.high:.2f})")

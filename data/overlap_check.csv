@@ -1,0 +1,2 @@
+range_low_km,range_high_km,n_airport,n_non_airport,mean_distance_airport,mean_distance_non_airport,mean_eph_airport,mean_eph_non_airport,difference,diff_ci95_low,diff_ci95_high,t_stat,welch_df,p_value
+15,25,816,233,20.65299019607843,18.4955364806867,51.12343158890472,58.22613213294733,-7.102700544042605,-10.93745846382973,-3.2679426242554808,-3.643345776759867,336.0908881674733,0.0003116153255581049

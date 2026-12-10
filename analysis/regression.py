@@ -9,12 +9,20 @@ is held constant.
 
 Reads:  queries/03_chicago_completed_trips.sql
 Writes: data/regression_coefficients.csv, data/regression_fit.csv,
-        data/regression_residuals.csv, data/regression_diagnostics.csv
+        data/regression_residuals.csv, data/regression_diagnostics.csv,
+        data/distance_bins.csv, data/overlap_check.csv
+
+Same-distance check: airport trips run 15-43 km and city trips mostly under 18 km,
+so they only share the 15-25 km range. Model B's single distance slope stretches
+beyond that shared range. The check compares the two groups using only trips in
+15-25 km, with no model, to see whether the direction and size hold up.
 """
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
+from scipy import stats
 from statsmodels.stats.diagnostic import het_breuschpagan
+from statsmodels.stats.stattools import durbin_watson
 
 from db import check, finish, run_query, save
 
@@ -43,9 +51,13 @@ for name, m in models.items():
                      "f_stat": m.fvalue, "f_p_value": m.f_pvalue,
                      "residual_se": np.sqrt(m.scale)})
     bp_lm, bp_p, _, _ = het_breuschpagan(m.resid, m.model.exog)
+    # Independence: residuals in time order (2 = no pattern; below ~1.5 or above ~2.5 is a concern).
+    dw = durbin_watson(m.resid.loc[trips.sort_values("requested_at").index])
     diag_rows.append({"model": name, "breusch_pagan_lm": bp_lm, "breusch_pagan_p": bp_p,
+                      "durbin_watson_time_order": dw,
                       "residual_mean": m.resid.mean(), "residual_skew": m.resid.skew(),
-                      "residual_kurtosis": m.resid.kurt()})
+                      "residual_kurtosis": m.resid.kurt(),
+                      "max_abs_corr_airport_distance": abs(trips[["airport", "distance_km"]].corr().iloc[0, 1])})
 
     print(f"\n=== Model {name}: {formulas[name]}")
     print(f"  n = {int(m.nobs):,}, R2 = {m.rsquared:.3f}, adj. R2 = {m.rsquared_adj:.3f}")
@@ -54,6 +66,7 @@ for name, m in models.items():
             print(f"  {term:12s} {m.params[term]:+8.2f}  (SE {m.bse[term]:.2f}, "
                   f"p = {m.pvalues[term]:.3g}, HC3 p = {robust.pvalues[list(m.params.index).index(term)]:.3g})")
     print(f"  Breusch-Pagan p = {bp_p:.3g} (small p = residual spread is not constant)")
+    print(f"  Durbin-Watson, residuals in time order = {dw:.2f} (about 2 = no time pattern)")
 
 coefs = pd.DataFrame(coef_rows)
 save(coefs, "regression_coefficients.csv")
@@ -62,7 +75,8 @@ save(pd.DataFrame(diag_rows), "regression_diagnostics.csv")
 
 # Fitted values and residuals for a residual plot in the dashboard.
 resid = pd.DataFrame({"trip_id": trips.trip_id, "airport": trips.airport,
-                      "distance_km": trips.distance_km})
+                      "distance_km": trips.distance_km,
+                      "earnings_per_hour": trips.earnings_per_hour.round(3)})
 for name, m in models.items():
     resid[f"fitted_{name}"] = m.fittedvalues.round(3)
     resid[f"resid_{name}"] = m.resid.round(3)
@@ -71,6 +85,44 @@ save(resid, "regression_residuals.csv")
 # Why the flip: airport trips are far longer, and distance raises earnings/hour.
 corr = trips[["airport", "distance_km"]].corr().iloc[0, 1]
 print(f"\nCorrelation between airport flag and distance_km: {corr:.2f}")
+
+# Same-distance check (no model) ------------------------------------------------
+print("\nSame-distance check")
+for seg, g in trips.groupby("airport"):
+    print(f"  {'Airport' if seg else 'Non-airport'}: distance {g.distance_km.min():.1f} to "
+          f"{g.distance_km.max():.1f} km (middle 90%: {g.distance_km.quantile(.05):.1f} to "
+          f"{g.distance_km.quantile(.95):.1f})")
+trips["segment"] = np.where(trips.airport == 1, "Airport", "Non-airport")
+trips["distance_bin"] = (trips.distance_km // 5 * 5).astype(int)
+bins = (trips.groupby(["distance_bin", "segment"])
+        .agg(n=("trip_id", "size"), mean_earnings_per_hour=("earnings_per_hour", "mean"),
+             mean_fare=("total_fare", "mean"), mean_distance_km=("distance_km", "mean"))
+        .reset_index())
+bins["bin_label"] = bins.distance_bin.astype(str) + "-" + (bins.distance_bin + 5).astype(str) + " km"
+bins["bin_mid_km"] = bins.distance_bin + 2.5
+bins["enough_trips"] = bins.n >= 30  # bins with fewer than 30 trips are too noisy to compare
+print(bins.round(2).to_string(index=False))
+save(bins, "distance_bins.csv")
+
+LO, HI = 15, 25
+ov = trips[(trips.distance_km >= LO) & (trips.distance_km < HI)]
+ov_air, ov_non = ov[ov.airport == 1], ov[ov.airport == 0]
+res = stats.ttest_ind(ov_air.earnings_per_hour, ov_non.earnings_per_hour, equal_var=False)
+ci = res.confidence_interval(0.95)
+overlap = pd.DataFrame([{
+    "range_low_km": LO, "range_high_km": HI,
+    "n_airport": len(ov_air), "n_non_airport": len(ov_non),
+    "mean_distance_airport": ov_air.distance_km.mean(), "mean_distance_non_airport": ov_non.distance_km.mean(),
+    "mean_eph_airport": ov_air.earnings_per_hour.mean(), "mean_eph_non_airport": ov_non.earnings_per_hour.mean(),
+    "difference": ov_air.earnings_per_hour.mean() - ov_non.earnings_per_hour.mean(),
+    "diff_ci95_low": ci.low, "diff_ci95_high": ci.high,
+    "t_stat": res.statistic, "welch_df": res.df, "p_value": res.pvalue,
+}])
+o = overlap.iloc[0]
+print(f"  Trips {LO}-{HI} km: airport ${o.mean_eph_airport:.2f}/hr (n={len(ov_air)}, avg {o.mean_distance_airport:.1f} km) vs. "
+      f"non-airport ${o.mean_eph_non_airport:.2f}/hr (n={len(ov_non)}, avg {o.mean_distance_non_airport:.1f} km)")
+print(f"  Difference ${o.difference:.2f}/hr (95% CI ${ci.low:.2f} to ${ci.high:.2f}), Welch t = {res.statistic:.2f}, p = {res.pvalue:.3g}")
+save(overlap, "overlap_check.csv")
 
 a, b = models["A"], models["B"]
 print()

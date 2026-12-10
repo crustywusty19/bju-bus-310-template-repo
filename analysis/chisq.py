@@ -34,9 +34,11 @@ results = pd.DataFrame([{
     "chi2": chi2, "dof": dof, "p_value": p, "yates_correction": True,
     "chi2_no_correction": chi2_raw, "p_value_no_correction": p_raw,
     "n": int(summary.total.sum()),
+    "min_expected_count": float(expected.min()),  # assumption check: every cell should be >= 5
 }])
 save(results, "chisq_results.csv")
-print(f"\nChi-squared (Yates-corrected) = {chi2:.2f}, df = {dof}, p = {p:.3f}")
+print(f"\nSmallest expected count: {expected.min():.1f} (needs to be at least 5)")
+print(f"Chi-squared (Yates-corrected) = {chi2:.2f}, df = {dof}, p = {p:.3f}")
 print(f"Chi-squared (no correction)   = {chi2_raw:.2f}, p = {p_raw:.3f}")
 print("Not significant at 0.05: no evidence that cancellation rates differ." if p >= 0.05
       else "Significant at 0.05.")

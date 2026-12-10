@@ -28,6 +28,8 @@ Then I worked through it step by step, reviewing at each check-in (setup, querie
 | `analysis/*.py` (descriptives, t-tests, chi-squared, regression, `db.py`) | Claude Code |
 | Regression diagnostics (Breusch-Pagan test, HC3 robust p-values, residual plot) | Claude Code, added to answer likely questions about assumptions |
 | `app.py` dashboard: layout, charts and wording | Claude Code; reviewed by me |
+| Dashboard redesign (Chicago-flag colors, route-line headline, interactive charts) and changes to match the course judging guide (finding-style titles, causal wording, pilot framing, assumption table) | Claude Code, at my request; reviewed by me |
+| Same-distance check (comparing trips 15–25 km long) | Claude Code noticed the two groups barely overlap in distance and added this check |
 | `README.md`, `AGENTS.md`, `CLAUDE.md`, this file | Claude Code; reviewed by me |
 | Recommendation and interpretation | Me; Claude Code drafted the wording |
 | Reflection paper | Me (AI used only to outline and fact-check numbers) |
@@ -35,5 +37,6 @@ Then I worked through it step by step, reviewing at each check-in (setup, querie
 ## How I checked the AI's work
 
 - Every script compares its results to the targets I computed independently and stops if any number differs.
+- Claude Code flagged that the regression's −$16.94/hr partly relies on extending a straight line beyond the distances both groups share. Instead of hiding that, the dashboard shows a direct same-distance check (−$7.10/hr) next to the model.
 - During the build, checks caught and fixed: a double-rounding error (the dashboard showed 14.8% instead of 14.9%), a wrong explanation of the regression residuals (they come from surge-priced trips, not short trips), and a broken `requirements.txt` line.
 - I reviewed the dashboard at each check-in before it was published.

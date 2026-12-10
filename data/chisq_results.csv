@@ -1,2 +1,2 @@
-chi2,dof,p_value,yates_correction,chi2_no_correction,p_value_no_correction,n
-1.754600629332107,1,0.18529941295428323,True,1.870819139802112,0.17138129189895274,4643
+chi2,dof,p_value,yates_correction,chi2_no_correction,p_value_no_correction,n,min_expected_count
+1.754600629332107,1,0.18529941295428323,True,1.870819139802112,0.17138129189895274,4643,252.84342020245532

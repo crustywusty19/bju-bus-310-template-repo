@@ -9,7 +9,7 @@
 
 ## Main finding
 
-Airport trips pay more per ride ($49.43 vs. $16.68) and per hour ($59.94 vs. $50.63), but only because they are much longer (25.1 km vs. 7.4 km). Holding distance constant, an airport trip earns about **$16.94 per hour less** (Regression B). **Recommendation:** don't pay airport-zone bonuses. If the goal is driver earnings, reward long trips instead.
+Airport trips pay more per ride ($49.43 vs. $16.68) and per hour ($59.94 vs. $50.63), but only because they are much longer (25.1 km vs. 7.4 km). Compared with city trips of the same distance, airport trips earn **less** per hour: **$7.10/hr less** measured directly on the 15–25 km trips both groups share, and **$16.94/hr less** estimated by Regression B. **Recommendation:** don't pay airport-zone bonuses; pilot a long-trip incentive and measure driver earnings per hour. This is a relationship, not proof of cause, so the next step is a pilot rather than a city-wide rollout.
 
 ## How to re-run this project
 
@@ -67,7 +67,10 @@ Source: `queries/02_chicago_segment_funnel.sql` → `analysis/descriptives.py` �
 | Chi-squared test | χ² = 1.75, df = 1, p = 0.19 | `04_chicago_cancellations.sql` | `chisq.py` | `chisq_results.csv` |
 | Regression A: airport, wait, R² | +$9.11/hr, −$2.41/hr per min, R² = 0.36 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_coefficients.csv`, `regression_fit.csv` |
 | Regression B: airport, distance, R² | −$16.94/hr, +$1.47/hr per km, R² = 0.43 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_coefficients.csv`, `regression_fit.csv` |
-| Residual checks (Breusch-Pagan, HC3 robust p-values) and residual plot | BP p < 0.001; airport still p < 0.001 with HC3 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_diagnostics.csv`, `regression_coefficients.csv`, `regression_residuals.csv` |
+| Residual checks (Breusch-Pagan, HC3 robust p-values, Durbin-Watson in time order, airport–distance correlation), residual plot and histogram | BP p < 0.001; airport still p < 0.001 with HC3; DW = 1.81; r = 0.85 | `03_chicago_completed_trips.sql` | `regression.py` | `regression_diagnostics.csv`, `regression_coefficients.csv`, `regression_residuals.csv` |
+| Same-distance check: earnings per hour by 5 km band | e.g. 15–20 km: airport $46.14 vs. city $56.85 | `03_chicago_completed_trips.sql` | `regression.py` | `distance_bins.csv` |
+| Same-distance check: trips 15–25 km only (Welch t-test) | −$7.10/hr (95% CI −$10.94 to −$3.27), p < 0.001; n = 816 airport, 233 city | `03_chicago_completed_trips.sql` | `regression.py` | `overlap_check.csv` |
+| Assumption checks: fare skew; smallest chi-squared expected count | skew 2.0 / 2.2; 253 | `03`, `04` | `ttest.py`, `chisq.py` | `ttest_results.csv`, `chisq_results.csv` |
 
 ## Variable definitions
 
@@ -86,6 +89,7 @@ All of these are computed once, in `queries/03_chicago_completed_trips.sql`.
 - **Regression:** OLS with `statsmodels` formulas.
   - A: `earnings_per_hour ~ airport + wait_mins + C(pickup_hour)`
   - B: A + `distance_km`. This assumes route distance is known at booking, since apps estimate it then.
+- **Same-distance check (no model):** airport trips run 15–43 km and city trips mostly under 18 km, so they share only the 15–25 km range. Model B's single distance slope extends beyond that range, so the dashboard also compares the two groups directly within 15–25 km (Welch t-test) and by 5 km band. Both point the same way; the direct check gives a smaller gap.
 
 ## Limitations
 
