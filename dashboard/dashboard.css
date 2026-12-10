@@ -56,8 +56,17 @@
 
 /* Level 2: KPI tiles */
 .kpis { grid-column: span 7; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.kpi { display: flex; flex-direction: column; gap: 0.7rem; }
-.kpi .d { margin-top: auto; }
+.kpi { display: flex; flex-direction: column; gap: 0.75rem; }
+.mini { display: grid; gap: 0.55rem; margin: auto 0; }
+.mini .mr { display: grid; grid-template-columns: 3rem 1fr; align-items: center; gap: 0.5rem; font-size: 0.76rem; color: var(--muted); }
+.mini .mt { position: relative; height: 22px; }
+.mini .mb { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 4px 4px 0;
+            transition: width 900ms var(--ease); transition-delay: calc(var(--d, 0ms) + 250ms); }
+.ready .mini .mb { width: var(--w); }
+.mini .mb.air { background: var(--air); } .mini .mb.city { background: var(--city); }
+.mini .mv { position: absolute; top: 50%; transform: translateY(-50%); left: calc(var(--w) + 6px); white-space: nowrap;
+            color: var(--text); font-weight: 650; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.mini .scale { font-size: 0.7rem; color: var(--faint); }
 .kpi .k { color: var(--muted); font-size: 0.84rem; }
 .kpi .v { font-size: 1.9rem; font-weight: 800; font-stretch: 110%; line-height: 1; }
 .kpi .d { color: var(--muted); font-size: 0.8rem; }
@@ -114,6 +123,12 @@
 .endlabel { font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--panel); stroke-width: 4px;
             transition: opacity 300ms var(--ease); }
 .hit { fill: transparent; cursor: pointer; }
+.dbar { transition: fill-opacity var(--quick) var(--ease); fill-opacity: 0.85; }
+.dbar.air { fill: var(--air); } .dbar.city { fill: var(--city); }
+.dbar.hot { fill-opacity: 1; }
+.striplabel { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.stripkey { font-size: 11px; font-weight: 600; }
+.stripkey.air { fill: var(--air); } .stripkey.city { fill: var(--city); }
 .trips { opacity: 0; transition: opacity 600ms var(--ease); }
 .show-trips .trips { opacity: 1; }
 .trip { fill-opacity: 0.3; } .trip.air { fill: var(--air); } .trip.city { fill: var(--city); }

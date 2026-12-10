@@ -141,11 +141,15 @@ export default function (component) {
 
   function buildExplorer() {
     ebox.querySelector("svg")?.remove();
-    const W = ebox.clientWidth, H = W < 520 ? 280 : 330;
-    const m = { l: 40, r: W < 520 ? 74 : 92, t: 22, b: 34 };
+    // Top: earnings lines. Bottom strip (same x-axis): how many trips happen at each distance.
+    const W = ebox.clientWidth, narrow = W < 520;
+    const m = { l: 40, r: narrow ? 74 : 92, t: 22 };
+    const plotH = narrow ? 210 : 250, stripGap = 22, stripH = narrow ? 80 : 96;
+    const plotBot = m.t + plotH, stripTop = plotBot + stripGap, stripBot = stripTop + stripH;
+    const stripMid = stripTop + stripH / 2, H = stripBot + 34;
     const ymax = 140;
     const X = (v) => m.l + (v / 45) * (W - m.l - m.r);
-    const Y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
+    const Y = (v) => plotBot - (v / ymax) * plotH;
     const svg = svgEl("svg", { width: W, height: H, role: "img", "aria-label": data.explorerAria });
     ebox.insertBefore(svg, ebox.firstChild);
     const ax = svgEl("g", { class: "axis" }, svg);
@@ -153,20 +157,70 @@ export default function (component) {
       svgEl("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, ax);
       svgEl("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, ax).textContent = "$" + v;
     }
-    for (let v = 0; v <= 45; v += W < 520 ? 15 : 5) {
-      svgEl("text", { x: X(v), y: H - m.b + 17, "text-anchor": "middle" }, ax).textContent = v;
+    for (let v = 0; v <= 45; v += narrow ? 15 : 5) {
+      svgEl("text", { x: X(v), y: stripBot + 16, "text-anchor": "middle" }, ax).textContent = v;
     }
     svgEl("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, ax).textContent = "Trip distance (km)";
-    const band = svgEl("rect", { class: "band", y: m.t, height: H - m.t - m.b, rx: 4 }, svg);
+    svgEl("text", { class: "striplabel", x: m.l, y: stripTop - 7 }, svg).textContent = "Trips at each distance";
+    svgEl("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: stripMid, y2: stripMid }, svg);
+    svgEl("text", { class: "stripkey air", x: W - m.r + 8, y: stripTop + 12 }, svg).textContent = "Airport";
+    svgEl("text", { class: "stripkey city", x: W - m.r + 8, y: stripBot - 4 }, svg).textContent = "City";
+    const band = svgEl("rect", { class: "band", y: m.t, height: stripBot - m.t, rx: 4 }, svg);
     const bandLab = svgEl("text", { class: "bandlabel", y: m.t - 8, "text-anchor": "middle" }, svg);
     const clipId = "clip" + Math.random().toString(36).slice(2);
-    svgEl("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b },
+    svgEl("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: plotH },
       svgEl("clipPath", { id: clipId }, svgEl("defs", {}, svg)));
     const trips = svgEl("g", { class: "trips", "clip-path": `url(#${clipId})` }, svg);
+    const dist = svgEl("g", {}, svg);
     const dyn = svgEl("g", {}, svg);
-    E = { W, H, m, X, Y, svg, band, bandLab, trips, dyn };
+    E = { W, H, m, X, Y, svg, band, bandLab, trips, dyn, dist, stripMid, half: stripH / 2 - 2, stripTop, stripBot };
     drawTrips();
     drawBand();
+    drawDistribution(false);
+  }
+
+  // Trip counts per 1 km, airport bars up from the middle line and city bars down.
+  // Scaled to the busiest kilometre (either group) so the two halves compare directly.
+  let shownCounts = null;
+  function countsNow() {
+    const air = new Array(45).fill(0), city = new Array(45).fill(0);
+    for (const t of TRIPS) {
+      if (!inGroup(t)) continue;
+      const k = Math.min(44, Math.floor(t.km));
+      (t.air ? air : city)[k] += 1;
+    }
+    return { air, city };
+  }
+  function drawDistribution(animateIt) {
+    const next = countsNow();
+    const from = shownCounts && animateIt ? shownCounts : { air: next.air.map(() => 0), city: next.city.map(() => 0) };
+    const { X, dist, stripMid, half } = E;
+    const top = Math.max(...next.air, ...next.city, 1);
+    dist.replaceChildren();
+    const bw = Math.max(1, X(1) - X(0) - 1.5);
+    const bars = [];
+    for (let k = 0; k < 45; k++) {
+      const a = svgEl("rect", { class: "dbar air", x: X(k) + 0.75, width: bw, y: stripMid, height: 0, rx: 1.5 }, dist);
+      const c = svgEl("rect", { class: "dbar city", x: X(k) + 0.75, width: bw, y: stripMid, height: 0, rx: 1.5 }, dist);
+      const hit = svgEl("rect", { class: "hit", x: X(k), width: X(1) - X(0), y: E.stripTop, height: E.stripBot - E.stripTop,
+        "aria-label": `${k} to ${k + 1} km: ${next.air[k]} airport and ${next.city[k]} city trips` }, dist);
+      hit.addEventListener("pointerenter", () => {
+        a.classList.add("hot"); c.classList.add("hot");
+        etip.show(`<b>${k}–${k + 1} km</b><br>${intf(next.air[k])} airport trips<br>${intf(next.city[k])} city trips`,
+          X(k + 0.5), E.stripTop);
+      });
+      hit.addEventListener("pointerleave", () => { a.classList.remove("hot"); c.classList.remove("hot"); etip.hide(); });
+      bars.push([a, c]);
+    }
+    const set = (e) => bars.forEach(([a, c], k) => {
+      const ha = ((from.air[k] + (next.air[k] - from.air[k]) * e) / top) * half;
+      const hc = ((from.city[k] + (next.city[k] - from.city[k]) * e) / top) * half;
+      a.setAttribute("y", stripMid - ha); a.setAttribute("height", ha);
+      c.setAttribute("y", stripMid); c.setAttribute("height", hc);
+    });
+    if (shownCounts === null && !animateIt) { set(0); E.pendingDist = () => animate(900, set); }
+    else animate(650, set);
+    shownCounts = next;
   }
 
   function drawTrips() {
@@ -328,7 +382,7 @@ export default function (component) {
   bonus.addEventListener("input", () => { syncBonus(); drawLines(shown); updateReadout(); });
   const pickGroup = segGroup($("#hours"), (i) => {
     if (i === state.group) return;
-    state.group = i; drawTrips(); updateExplorer(true);
+    state.group = i; drawTrips(); drawDistribution(true); updateExplorer(true);
   });
   const chip = $("#trips-chip");
   chip.addEventListener("click", () => {
@@ -513,12 +567,13 @@ export default function (component) {
   buildExplorer();
   buildModel();
   showModelText(0, true);
-  onResize(ebox, () => { buildExplorer(); drawLines(shown); });
+  onResize(ebox, () => { const c = shownCounts; buildExplorer(); if (c) { shownCounts = c; drawDistribution(true); } drawLines(shown); });
   onResize(mbox, buildModel);
 
   requestAnimationFrame(() => {
     host.classList.add("ready");
     updateExplorer(false);
+    if (E.pendingDist) { E.pendingDist(); E.pendingDist = null; }
     setMetric(0, true);
     $$("[data-count]").forEach((n) => {
       const v = +n.dataset.count, dec = +n.dataset.dec;

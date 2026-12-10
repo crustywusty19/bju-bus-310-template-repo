@@ -56,6 +56,15 @@ def table(header: list[str], rows: list[list[str]], right: set[int] = frozenset(
     return f'<table class="t"><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>'
 
 
+def mini(air: float, city: float, air_txt: str, city_txt: str) -> str:
+    """Airport-vs-city bar pair for a KPI tile, zero-based and scaled to the larger value."""
+    top = max(air, city)
+    row = lambda name, cls, v, txt: (
+        f'<div class="mr"><span>{name}</span><div class="mt"><div class="mb {cls}" style="--w:{v / top * 62:.1f}%"></div>'
+        f'<span class="mv" style="--w:{v / top * 62:.1f}%">{txt}</span></div></div>')
+    return f'<div class="mini">{row("Airport", "air", air, air_txt)}{row("City", "city", city, city_txt)}</div>'
+
+
 # ---------------------------------------------------------------------------
 # Data
 funnel = load("segment_funnel.csv")
@@ -316,20 +325,22 @@ html = f"""
     <section class="panel kpi" style="--d:80ms">
       <span class="k">Raw airport premium</span>
       <span class="v">{count(eph_t.difference, money(eph_t.difference, True) + "/hr", 2, "+$", "/hr")}</span>
-      <span class="d"><b>{money(A.mean_earnings_per_hour)}</b> vs. <b>{money(N.mean_earnings_per_hour)}</b> per hour,
-      before accounting for distance. t = {eph_t.t_stat:.1f}, p {fmt_p(eph_t.p_value)}</span>
+      {mini(A.mean_earnings_per_hour, N.mean_earnings_per_hour, money(A.mean_earnings_per_hour) + "/hr",
+            money(N.mean_earnings_per_hour) + "/hr")}
+      <span class="d">Average earnings per hour, before accounting for distance. t = {eph_t.t_stat:.1f},
+      p {fmt_p(eph_t.p_value)}</span>
     </section>
     <section class="panel kpi" style="--d:140ms">
       <span class="k">Why: airport trips are longer</span>
       <span class="v">{count(longer, f"{longer:.1f}×", 1, "", "×")}</span>
-      <span class="d"><b>{A.mean_distance_km:.1f} km</b> vs. <b>{N.mean_distance_km:.1f} km</b> on average, and longer
-      trips earn more per hour</span>
+      {mini(A.mean_distance_km, N.mean_distance_km, f"{A.mean_distance_km:.1f} km", f"{N.mean_distance_km:.1f} km")}
+      <span class="d">Average trip distance. Longer trips earn more per hour, so distance has to be held equal.</span>
     </section>
     <section class="panel kpi" style="--d:200ms">
       <span class="k">Cancellations</span>
       <span class="v">p = {chi.p_value:.2f}</span>
-      <span class="d"><b>{ca.cancel_rate:.1%}</b> airport vs. <b>{cn.cancel_rate:.1%}</b> city. No real difference
-      (χ² = {chi.chi2:.2f})</span>
+      {mini(ca.cancel_rate, cn.cancel_rate, f"{ca.cancel_rate:.1%}", f"{cn.cancel_rate:.1%}")}
+      <span class="d">Share of booked trips cancelled. No real difference (χ² = {chi.chi2:.2f}, df = {int(chi.dof)}).</span>
     </section>
   </div>
 
