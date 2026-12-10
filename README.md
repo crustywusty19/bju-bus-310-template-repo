@@ -5,7 +5,7 @@
 **Business question:** Do airport trips earn drivers enough more per ride than regular city trips to justify steering more drivers toward airport zones?  
 **Decision:** Should the company use bonuses, surge pricing or app prompts to steer drivers toward airport zones, or keep them in the city?  
 **Segment:** Chicago trips. A trip is an *airport trip* if its pickup **or** dropoff zone has `zone_type = 'airport'` (O'Hare or Midway). Every other Chicago trip is *non-airport*.  
-**Live dashboard:** [Add your `streamlit.app` link here]
+**Live dashboard:** https://bus310-airport-trips.streamlit.app
 
 ## Main finding
 
