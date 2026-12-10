@@ -1,0 +1,185 @@
+/* Dashboard component styles (mounted in a shadow root, so nothing leaks into the page).
+   One easing curve for everything: ease-out, no overshoot. */
+:host, .dash {
+  --ink: #13294B; --muted: #566A80; --mist: #EEF4F8; --rule: #D6E1EA;
+  --air: #D4002A; --city: #2B87C0;
+  --air-glow: rgba(212, 0, 42, 0.30); --city-glow: rgba(43, 135, 192, 0.30);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --slow: 1100ms; --mid: 750ms; --quick: 180ms;
+}
+.dash { font-family: 'Archivo', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.dash * { box-sizing: border-box; }
+:where(.dash) :where(p, h1, h2, h3, ol, ul) { margin: 0; }
+:where(.dash) :where(h1, h2, h3) { color: var(--ink); }
+
+/* Entrances: small and quiet; the charts carry the real motion. */
+.reveal { opacity: 0; transform: translateY(8px);
+          transition: opacity var(--mid) var(--ease), transform var(--mid) var(--ease);
+          transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* Header ------------------------------------------------------------------ */
+.meta { font-size: 0.95rem; color: var(--muted); margin-bottom: 0.9rem; }
+h1 { font-weight: 850; font-stretch: 116%; font-size: clamp(2.1rem, 4.4vw, 3.3rem); line-height: 1.02;
+     letter-spacing: -0.025em; max-width: 19ch; }
+
+/* Route line: three stops that make the argument ----------------------------- */
+.route { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+         list-style: none; margin: 2.2rem 0 0; padding: 2.5rem 0 0; }
+.track { position: absolute; top: 1.05rem; left: 0.8rem; right: 0.8rem; height: 8px; border-radius: 4px;
+         background: var(--ink); transform: scaleX(0); transform-origin: left center;
+         transition: transform 1500ms var(--ease); }
+.route.in .track { transform: scaleX(1); }
+.stop { position: relative; opacity: 0; transform: translateY(6px);
+        transition: opacity var(--mid) var(--ease), transform var(--mid) var(--ease); }
+.route.in .stop { opacity: 1; transform: none; }
+.route.in .stop:nth-child(2) { transition-delay: 150ms; }
+.route.in .stop:nth-child(3) { transition-delay: 650ms; }
+.route.in .stop:nth-child(4) { transition-delay: 1150ms; }
+.dot { position: absolute; top: -2.2rem; left: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+       border: 6px solid var(--ink); }
+.star { position: absolute; top: -2.55rem; left: -7px; width: 40px; height: 40px; background: #fff;
+        clip-path: polygon(50% 2%, 61% 31%, 92% 26%, 72% 50%, 92% 74%, 61% 69%, 50% 98%, 39% 69%, 8% 74%, 28% 50%, 8% 26%, 39% 31%); }
+.star::after { content: ""; position: absolute; inset: 5px; background: var(--air);
+               clip-path: polygon(50% 2%, 61% 31%, 92% 26%, 72% 50%, 92% 74%, 61% 69%, 50% 98%, 39% 69%, 8% 74%, 28% 50%, 8% 26%, 39% 31%); }
+.stop .num { display: block; font-weight: 820; font-stretch: 112%; font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+             line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stop.end .num { color: var(--air); }
+.stop .what { display: block; font-size: 0.97rem; line-height: 1.45; color: var(--muted); margin-top: 0.35rem; max-width: 30ch; }
+
+.dek { font-size: 1.15rem; line-height: 1.5; margin-top: 0.9rem !important; max-width: 62ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.95rem; color: var(--muted); }
+.legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.key { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; margin-right: 0.4em; vertical-align: -0.05em; }
+.key.air { background: var(--air); box-shadow: 0 0 8px var(--air-glow); }
+.key.city { background: var(--city); box-shadow: 0 0 8px var(--city-glow); }
+.rec { margin: 2.2rem 0 0; border-left: 8px solid var(--ink); padding: 0.15rem 0 0.15rem 1rem;
+       font-size: 1.1rem; line-height: 1.5; max-width: 70ch; }
+
+/* Grid -------------------------------------------------------------------- */
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2.2rem 2rem; margin-top: 3rem; }
+.span7 { grid-column: span 7; } .span5 { grid-column: span 5; } .span4 { grid-column: span 4; }
+.panel { position: relative; border-top: 2px solid var(--ink); padding-top: 0.9rem; min-width: 0; }
+.panel h2 { font-weight: 760; font-stretch: 106%; font-size: 1.22rem; line-height: 1.22; letter-spacing: -0.005em; }
+.panel h3 { font-weight: 700; font-size: 1rem; margin-top: 1.4rem; }
+.sub { font-size: 0.9rem; line-height: 1.45; color: var(--muted); margin-top: 0.3rem !important; }
+.src { font-size: 0.78rem; color: var(--muted); margin-top: 0.7rem !important; }
+.src code { font-family: inherit; font-weight: 600; color: var(--ink); }
+
+.chart { position: relative; margin-top: 0.8rem; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.axis text, .tick { font-family: 'Archivo', system-ui, sans-serif; font-size: 11.5px; fill: var(--muted); }
+.gridline { stroke: var(--rule); stroke-width: 1; }
+.zero { stroke: var(--muted); stroke-dasharray: 4 4; }
+.band { fill: var(--mist); }
+.bandlabel { font-size: 11.5px; font-weight: 600; fill: var(--muted); }
+.endlabel { font-size: 13px; font-weight: 700; fill: var(--ink); }
+
+/* Lines draw in; points and glow follow. */
+.line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+        transition: stroke-dashoffset 1600ms var(--ease); }
+.line.air { stroke: var(--air); filter: drop-shadow(0 0 5px var(--air-glow)); }
+.line.city { stroke: var(--city); filter: drop-shadow(0 0 5px var(--city-glow)); }
+.pt { stroke: #fff; stroke-width: 2; opacity: 0; transition: opacity 500ms var(--ease), r var(--quick) var(--ease); }
+.pt.air { fill: var(--air); } .pt.city { fill: var(--city); }
+.drawn .pt { opacity: 1; }
+.pt.hot { r: 8; }
+.trips { opacity: 0; transition: opacity 700ms var(--ease); }
+.show-trips .trips { opacity: 1; }
+.trip { fill-opacity: 0.2; } .trip.air { fill: var(--air); } .trip.city { fill: var(--city); }
+.hit { fill: transparent; cursor: pointer; }
+.fade { transition: opacity 260ms var(--ease); }
+.fading { opacity: 0; }
+
+/* Two measures ------------------------------------------------------------ */
+.measures { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-top: 0.9rem; }
+.m { background: var(--mist); border-radius: 10px; padding: 0.9rem 1rem; }
+.m .lab { display: block; font-size: 0.85rem; font-weight: 700; }
+.m .big { display: block; font-weight: 820; font-stretch: 112%; font-size: 1.9rem; color: var(--air);
+          line-height: 1.1; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+.m .det { display: block; font-size: 0.82rem; line-height: 1.4; color: var(--muted); margin-top: 0.35rem; }
+.flipdot { transition: transform 1500ms var(--ease), opacity 500ms var(--ease); }
+.flipdot circle[fill='var(--air)'] { filter: drop-shadow(0 0 6px var(--air-glow)); }
+.whisk { stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity 600ms var(--ease); }
+.drawn .whisk { opacity: 1; }
+.whisk.b { transition-delay: 1500ms; }
+.vlabel { font-weight: 700; fill-opacity: 0; transition: fill-opacity 600ms var(--ease); }
+.drawn .vlabel { fill-opacity: 1; }
+.drawn .vlabel.b { transition-delay: 1500ms; }
+.rowlabel, .endlabel, .bandlabel { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.rowlabel { font-size: 12.5px; fill: var(--ink); }
+.rowlabel .vlabel { font-size: 13px; }
+
+/* Bars (HTML so they can glow with box-shadow) ----------------------------- */
+.seg { display: inline-flex; margin-top: 0.8rem; border: 1px solid var(--rule); border-radius: 8px; padding: 3px; gap: 2px;
+       flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 0.85rem; color: var(--ink); background: transparent; border: 0;
+              padding: 0.38rem 0.7rem; border-radius: 6px; cursor: pointer;
+              transition: background var(--quick) var(--ease), color var(--quick) var(--ease); }
+.seg button:hover { background: var(--mist); }
+.seg button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.seg button:focus-visible, .chip:focus-visible { outline: 3px solid var(--city); outline-offset: 2px; }
+.bars { margin-top: 1rem; display: grid; gap: 0.75rem; }
+.barrow { display: grid; grid-template-columns: 4.6rem 1fr; align-items: center; gap: 0.6rem; }
+.barrow .name { font-size: 0.9rem; font-weight: 650; }
+.track2 { position: relative; height: 34px; }
+.bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 5px 5px 0;
+       transition: width 900ms var(--ease), box-shadow 600ms var(--ease); }
+.bar.air { background: var(--air); } .bar.city { background: var(--city); }
+.in .bar.air { box-shadow: 0 2px 14px var(--air-glow); }
+.in .bar.city { box-shadow: 0 2px 14px var(--city-glow); }
+.bar:hover { filter: brightness(1.06); }
+.val { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 0.5rem; white-space: nowrap;
+       font-weight: 760; font-stretch: 108%; font-size: 1.05rem; font-variant-numeric: tabular-nums;
+       transition: left 900ms var(--ease); }
+.swap { transition: opacity 220ms var(--ease); }
+.swap.out { opacity: 0; }
+
+/* Stat rows (t-test) */
+.stat { margin-top: 0.95rem; }
+.stat .big { display: block; font-weight: 820; font-stretch: 112%; font-size: 1.9rem; line-height: 1.1;
+             font-variant-numeric: tabular-nums; }
+.stat .det { display: block; font-size: 0.85rem; color: var(--muted); line-height: 1.4; margin-top: 0.2rem; }
+.note { font-size: 0.9rem; line-height: 1.45; margin-top: 0.8rem !important; }
+
+/* Ladder and limits */
+.ladder { list-style: none; padding: 0; margin: 0.9rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem;
+          counter-reset: step; }
+.ladder li { counter-increment: step; }
+.ladder li::before { content: counter(step); display: block; font-weight: 800; font-stretch: 112%; color: var(--muted); }
+.ladder b { display: block; font-size: 1rem; margin: 0.1rem 0 0.25rem; }
+.ladder span { font-size: 0.92rem; line-height: 1.45; }
+.limits { margin: 0.8rem 0 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.5; }
+.limits li { margin-bottom: 0.3rem; }
+
+/* Tooltip */
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 0.8rem; line-height: 1.35;
+       padding: 0.45rem 0.6rem; border-radius: 6px; opacity: 0; transform: translateY(4px); white-space: nowrap;
+       transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease); z-index: 5; }
+.tip.on { opacity: 1; transform: none; }
+.chip { font: inherit; font-size: 0.85rem; color: var(--ink); background: #fff; border: 1px solid var(--rule);
+        border-radius: 999px; padding: 0.32rem 0.8rem 0.32rem 0.6rem; cursor: pointer; margin-top: 0.7rem;
+        display: inline-flex; align-items: center; gap: 0.45rem; transition: background var(--quick) var(--ease); }
+.chip:hover { background: var(--mist); }
+.chip .knob { width: 28px; height: 16px; border-radius: 8px; background: var(--rule); position: relative;
+              transition: background 300ms var(--ease); }
+.chip .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+                     background: #fff; transition: transform 300ms var(--ease); }
+.chip[aria-pressed="true"] .knob { background: var(--ink); }
+.chip[aria-pressed="true"] .knob::after { transform: translateX(12px); }
+
+@media (max-width: 900px) {
+  .span7, .span5, .span4 { grid-column: span 12; }
+}
+@media (max-width: 640px) {
+  .route { grid-template-columns: 1fr; padding: 0 0 0 2.6rem; gap: 1.5rem; }
+  .track { top: 0.5rem; bottom: 0.5rem; left: 0.55rem; right: auto; width: 8px; height: auto;
+           transform: scaleY(0); transform-origin: center top; }
+  .route.in .track { transform: scaleY(1); }
+  .dot { top: 0.15rem; left: -2.4rem; } .star { top: -0.35rem; left: -2.95rem; }
+  .measures, .ladder { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash *, .dash *::before, .dash *::after { transition: none !important; animation: none !important; }
+  .reveal, .stop { opacity: 1 !important; transform: none !important; }
+}

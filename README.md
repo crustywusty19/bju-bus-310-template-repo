@@ -105,6 +105,7 @@ All of these are computed once, in `queries/03_chicago_completed_trips.sql`.
 - `queries/`: every SQL query relied on (one `.sql` file each)
 - `analysis/`: Python scripts for descriptives, t-tests, chi-squared and regression (`db.py` is the shared read-only query runner)
 - `data/`: small result CSVs read by the dashboard
-- `app.py`: Streamlit dashboard
+- `app.py`: Streamlit dashboard (formats every number and writes every sentence)
+- `dashboard/`: the JavaScript and CSS that draw and animate the first-screen charts (no numbers of their own)
 - `AGENTS.md`: standing instructions for AI coding tools (`CLAUDE.md` points to it)
 - `AI_DISCLOSURE.md`: AI tools used, prompt summary and AI-built parts
